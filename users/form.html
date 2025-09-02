@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 사용자 등록/수정</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">게시판</div>
+    <ul>
+      <li><a href="../index.html">🏠 <span>메인</span></a></li>
+      <li class="group">사용자관리</li>
+      <li><a href="list.html">👥 <span>사용자 목록</span></a></li>
+      <li><a href="form.html">➕ <span>사용자 등록</span></a></li>
+      <li class="group">게시판</li>
+      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
+      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
+      <li class="group">Todo</li>
+      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
+    </ul>
+  </nav>
+  <main class="main">
+    <header class="topbar">
+      <div>➕ 사용자 등록/수정</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <form id="f" class="card" style="max-width:520px">
+        <div class="form-row"><label>아이디(Username)</label><input class="input" name="username" required></div>
+        <div class="form-row"><label>이메일</label><input class="input" name="email" type="email" required></div>
+        <div class="form-row"><label>비밀번호</label><input class="input" name="password" type="password" required></div>
+        <div class="form-row"><label>권한</label>
+          <select class="input" name="role">
+            <option value="user">user</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+        <div class="form-row"><label><input type="checkbox" name="approved" checked> 승인됨</label></div>
+        <div class="form-actions">
+          <a class="btn" href="list.html">목록</a>
+          <button class="btn primary" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    // custom gate below
+    $auth.renderTopbarUser('#topUser');
+
+    // 접근 제어: 미로그인 사용자는 사용자 등록(회원가입) 페이지로 보냄
+    const __me = $auth.current();
+    if(!__me){ location.href = '../auth/signup.html'; }
+    else if(!$auth.isAdmin()){ alert('관리자만 접근 가능합니다.'); location.href = '../index.html'; }
+
+    const id = $common.getParam('id');
+    const form = document.getElementById('f');
+    if(id){
+      const u = $store.getUser(id);
+      if(!u) alert('사용자를 찾을 수 없습니다.');
+      form.username.value = u.username;
+      form.email.value = u.email;
+      form.password.value = u.password;
+      form.role.value = u.role;
+      form.approved.checked = (u.approved !== false);
+    }
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const u = {
+        id: id? Number(id) : undefined,
+        username: form.username.value.trim(),
+        email: form.email.value.trim(),
+        password: form.password.value,
+        role: form.role.value,
+        approved: !!form.approved.checked
+      };
+      if(!u.username) return alert('아이디를 입력하세요.');
+      $store.upsertUser(u);
+      alert('저장되었습니다.');
+      location.href = 'list.html';
+    });
+  </script>
+</body>
+</html>

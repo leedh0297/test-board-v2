@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 게시글 상세</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">게시판</div>
+    <ul>
+      <li><a href="../index.html">🏠 <span>메인</span></a></li>
+      <li class="group">게시판</li>
+      <li><a href="list.html">🗂 <span>게시판 목록</span></a></li>
+      <li><a href="form.html">✏️ <span>게시글 등록</span></a></li>
+      <li class="group">Todo</li>
+      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
+      <li class="group">사용자관리</li>
+      <li><a href="../users/list.html">👥 <span>사용자 목록</span></a></li>
+    </ul>
+  </nav>
+  <main class="main">
+    <header class="topbar">
+      <div>📄 게시글 상세</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <article class="card" id="post"></article>
+      <div class="form-actions">
+        <a class="btn" href="list.html">목록</a>
+        <a class="btn" id="btnEdit" href="#" style="display:none">수정</a>
+        <button class="btn danger" id="btnDel" style="display:none">삭제</button>
+      </div>
+    </div>
+  </main>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    $auth.renderTopbarUser('#topUser');
+    const me = $auth.current();
+    const id = Number($common.getParam('id'));
+    const post = $store.getPost(id);
+    if(!post){ alert('게시글을 찾을 수 없습니다.'); location.href='list.html'; }
+
+    const canEdit = me && (me.role==='admin' || me.username===post.author);
+    const canDelete = me && me.role==='admin';
+
+    const root = document.getElementById('post');
+    root.innerHTML = `
+      <h3 style="margin:0 0 4px">${post.title}</h3>
+      <div class="muted" style="margin-bottom:12px">${post.author} · ${$common.formatDate(post.createdAt)}</div>
+      <div style="white-space:pre-wrap">${post.content}</div>
+    `;
+
+    const btnEdit = document.getElementById('btnEdit');
+    const btnDel = document.getElementById('btnDel');
+    if(canEdit){ btnEdit.style.display='inline-flex'; btnEdit.href = `form.html?id=${id}`; }
+    if(canDelete){ btnDel.style.display='inline-flex'; btnDel.addEventListener('click',()=>{ if(confirm('삭제할까요?')){ $store.delPost(id); location.href='list.html'; } }); }
+  </script>
+</body>
+</html>

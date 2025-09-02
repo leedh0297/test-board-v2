@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 사용자 등록</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">게시판</div>
+    <ul>
+      <li><a href="../index.html">🏠 <span>메인</span></a></li>
+      <li class="group">계정</li>
+      <li><a href="signup.html">🆕 <span>사용자 등록</span></a></li>
+      <li class="group">게시판</li>
+      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
+      <li class="group">Todo</li>
+      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
+    </ul>
+  </nav>
+  <main class="main">
+    <header class="topbar">
+      <div>🆕 사용자 등록</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <form id="f" class="card" style="max-width:520px">
+        <div class="form-row"><label>아이디(Username)</label><input class="input" name="username" required minlength="3"></div>
+        <div class="form-row"><label>이메일</label><input class="input" name="email" type="email" required></div>
+        <div class="form-row"><label>비밀번호</label><input class="input" name="password" type="password" required minlength="4"></div>
+        <div class="form-row"><label>비밀번호 확인</label><input class="input" name="password2" type="password" required minlength="4"></div>
+        <div class="form-actions">
+          <a class="btn" href="../index.html">취소</a>
+          <button class="btn primary" type="submit">가입하기</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0">이미 계정이 있나요? <a href="../index.html">로그인</a></p>
+      </form>
+    </div>
+  </main>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    $auth.renderTopbarUser('#topUser');
+
+    const form = document.getElementById('f');
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const username = form.username.value.trim();
+      const email = form.email.value.trim();
+      const password = form.password.value;
+      const password2 = form.password2.value;
+
+      if(password !== password2){ return alert('비밀번호가 서로 다릅니다.'); }
+      const existsName = $store.allUsers().some(u=>u.username.toLowerCase()===username.toLowerCase());
+      if(existsName) return alert('이미 사용 중인 아이디입니다.');
+      const existsEmail = $store.allUsers().some(u=>u.email.toLowerCase()===email.toLowerCase());
+      if(existsEmail) return alert('이미 등록된 이메일입니다.');
+
+      const user = { username, email, password, role:'user', approved:false };
+      const saved = $store.upsertUser(user);
+
+      alert('사용자 등록이 완료되었습니다.\n관리자 승인 후 로그인할 수 있습니다.');
+      location.href = '../index.html';
+    });
+  </script>
+</body>
+</html>

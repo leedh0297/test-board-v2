@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 투두</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">게시판</div>
+    <ul>
+      <li><a href="../index.html">🏠 <span>메인</span></a></li>
+      <li class="group">Todo</li>
+      <li><a href="list.html">✅ <span>투두</span></a></li>
+      <li class="group">게시판</li>
+      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
+      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
+      <li class="group">사용자관리</li>
+      <li><a href="../users/list.html">👥 <span>사용자 목록</span></a></li>
+    </ul>
+  </nav>
+  <main class="main">
+    <header class="topbar">
+      <div>✅ 투두</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <form id="f" class="card" style="max-width:720px">
+        <div class="form-row"><label>할 일</label><input class="input" name="text" placeholder="할 일을 입력" required></div>
+        <div class="form-actions"><button class="btn primary" type="submit">추가</button></div>
+      </form>
+
+      <div class="form-actions" style="justify-content:space-between; margin:12px 0">
+        <div>
+          <label>보기:</label>
+          <select id="scope" class="input" style="width:auto"><option value="mine">내 것</option><option value="all">전체</option></select>
+        </div>
+        <div>
+          <label>페이지당</label>
+          <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
+        </div>
+      </div>
+
+      <table class="table" id="tbl">
+        <thead><tr><th>ID</th><th>내용</th><th>상태</th><th>작성자</th><th>작성일</th><th>액션</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="pagination" id="pager"></div>
+      <div id="empty" class="empty" style="display:none">투두가 없습니다.</div>
+    </div>
+  </main>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    $auth.requireLogin('index.html');
+    $auth.renderTopbarUser('#topUser');
+
+    const me = $auth.current();
+    const form = document.getElementById('f');
+    const scope = document.getElementById('scope');
+    const perSel = document.getElementById('perPage');
+    const tbody = document.querySelector('#tbl tbody');
+    const pager = document.getElementById('pager');
+
+    if(!$auth.isAdmin()) scope.querySelector('option[value="all"]').disabled = true;
+
+    function draw(){
+      const page = Number(new URL(location.href).searchParams.get('page')||1);
+      const perPage = Number(perSel.value||10);
+      let data = $store.allTodos().sort((a,b)=>b.createdAt-a.createdAt);
+      if(scope.value==='mine') data = data.filter(t=>t.userId===me.id);
+      const { slice, total } = $common.paginate(data, page, perPage);
+      document.getElementById('empty').style.display = total? 'none':'block';
+      tbody.innerHTML = slice.map(t=>{
+        const owner = $store.allUsers().find(u=>u.id===t.userId);
+        const canEdit = $auth.isAdmin() || t.userId===me.id;
+        return `<tr>
+          <td>${t.id}</td>
+          <td>${t.text}</td>
+          <td>${t.done? '완료':'진행중'}</td>
+          <td>${owner? owner.username:'?'}</td>
+          <td>${$common.formatDate(t.createdAt)}</td>
+          <td>
+            ${canEdit? `<button class="btn" data-toggle="${t.id}">${t.done?'되돌리기':'완료'}</button>`:''}
+            ${canEdit? `<button class="btn danger" data-del="${t.id}">삭제</button>`:''}
+          </td>
+        </tr>`;
+      }).join('');
+
+      $common.renderPagination(pager, total, page, perPage, (p)=>{
+        const url = new URL(location.href); url.searchParams.set('page', p); history.pushState({},'',url); draw();
+      });
+
+      tbody.querySelectorAll('[data-toggle]').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const id = Number(b.dataset.toggle); const list = $store.allTodos();
+          const t = list.find(x=>x.id===id); t.done = !t.done; $store.saveTodos(list); draw();
+        });
+      });
+      tbody.querySelectorAll('[data-del]').forEach(b=>{
+        b.addEventListener('click', ()=>{ if(confirm('삭제할까요?')){ $store.delTodo(Number(b.dataset.del)); draw(); } });
+      });
+    }
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      const text = form.text.value.trim(); if(!text) return;
+      $store.upsertTodo({ text, userId:me.id, done:false }); form.reset();
+      const url = new URL(location.href); url.searchParams.set('page', 1); history.replaceState({},'',url);
+      draw();
+    });
+
+    [scope, perSel].forEach(el=> el.addEventListener('change', ()=>{ const url=new URL(location.href); url.searchParams.set('page',1); history.replaceState({},'',url); draw(); }));
+    draw();
+  </script>
+</body>
+</html>

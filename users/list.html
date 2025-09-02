@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 사용자 목록</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">게시판</div>
+    <ul>
+      <li><a href="../index.html">🏠 <span>메인</span></a></li>
+      <li class="group">사용자관리</li>
+      <li><a href="list.html">👥 <span>사용자 목록</span></a></li>
+      <li><a href="form.html">➕ <span>사용자 등록</span></a></li>
+      <li class="group">게시판</li>
+      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
+      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
+      <li class="group">Todo</li>
+      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
+    </ul>
+  </nav>
+  <main class="main">
+    <header class="topbar">
+      <div>👥 사용자 목록</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <div class="form-actions" style="justify-content:space-between; margin-bottom:10px">
+        <a class="btn primary" href="form.html">➕ 사용자 등록</a>
+        <div><label>페이지당</label>
+          <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
+        </div>
+      </div>
+      <table class="table" id="tbl">
+        <thead><tr><th>ID</th><th>아이디</th><th>이메일</th><th>권한</th><th>상태</th><th>생성일</th><th>액션</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="pagination" id="pager"></div>
+      <p class="muted">* 이 페이지는 <b>관리자 전용</b>입니다.</p>
+    </div>
+  </main>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    $auth.requireAdmin();
+    $auth.renderTopbarUser('#topUser');
+
+    const tbody = document.querySelector('#tbl tbody');
+    const pager = document.getElementById('pager');
+    const perSel = document.getElementById('perPage');
+
+    function draw(){
+      const page = Number(new URL(location.href).searchParams.get('page')||1);
+      const perPage = Number(perSel.value||10);
+      const data = $store.allUsers().sort((a,b)=>b.id-a.id);
+      const { slice, total, totalPages } = $common.paginate(data, page, perPage);
+      tbody.innerHTML = slice.map(u=>`
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.username}</td>
+          <td>${u.email}</td>
+          <td><span class="badge role-${u.role}">${u.role}</span></td>
+          <td>${u.approved===false? '<span class="badge" style="background:#fff3cd;color:#92400e;border:1px solid #fde68a">대기</span>':'<span class="badge" style="background:#ecfdf5;color:#065f46;border:1px solid #bbf7d0">승인됨</span>'}</td>
+          <td>${$common.formatDate(u.createdAt)}</td>
+          <td>
+            <a class="btn" href="form.html?id=${u.id}">수정</a>
+            ${u.username!=='admin' && u.approved===false ? `<button class="btn" data-approve="${u.id}">승인</button>` : ''}
+            ${u.username==='admin' ? '' : `<button class="btn danger" data-del="${u.id}">삭제</button>`}
+          </td>
+        </tr>`).join('');
+
+      $common.renderPagination(pager, total, page, perPage, (p)=>{
+        const url = new URL(location.href); url.searchParams.set('page', p); history.pushState({},'',url);
+        draw();
+      });
+
+      tbody.querySelectorAll('[data-approve]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = Number(btn.dataset.approve);
+          const list = $store.allUsers();
+          const u = list.find(x=>x.id===id); if(u){ u.approved = true; $store.saveUsers(list); draw(); }
+        });
+      });
+
+      tbody.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = Number(btn.dataset.del);
+          if(confirm('삭제하시겠습니까?')){ $store.delUser(id); draw(); }
+        });
+      });
+    }
+
+    perSel.addEventListener('change', draw);
+    draw();
+  </script>
+</body>
+</html>
