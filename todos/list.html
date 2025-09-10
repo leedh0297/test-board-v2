@@ -7,64 +7,269 @@
   <link rel="stylesheet" href="../assets/css/style.css"/>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">게시판</div>
-    <ul>
-      <li><a href="../index.html">🏠 <span>메인</span></a></li>
-      <li class="group">Todo</li>
-      <li><a href="list.html">✅ <span>투두</span></a></li>
-      <li class="group">게시판</li>
-      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
-      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
-      <li class="group">사용자관리</li>
-      <li><a href="../users/list.html">👥 <span>사용자 목록</span></a></li>
-    </ul>
-  </nav>
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main">
     <header class="topbar">
       <div>✅ 투두</div>
       <div class="right" id="topUser"></div>
     </header>
     <div class="container">
-      <form id="f" class="card" style="max-width:720px">
-        <div class="form-row"><label>할 일</label><input class="input" name="text" placeholder="할 일을 입력" required></div>
-        <div class="form-actions"><button class="btn primary" type="submit">추가</button></div>
-      </form>
-
-      <div class="form-actions" style="justify-content:space-between; margin:12px 0">
-        <div>
-          <label>보기:</label>
-          <select id="scope" class="input" style="width:auto"><option value="mine">내 것</option><option value="all">전체</option></select>
-        </div>
-        <div>
-          <label>페이지당</label>
-          <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
+      <div class="form-actions" style="justify-content:space-between; margin-bottom:20px">
+        <button class="btn primary" id="addTodoBtn">➕ 새 투두 추가</button>
+        <div style="display:flex; gap:10px; align-items:center">
+          <div>
+            <label>보기:</label>
+            <select id="scope" class="input" style="width:auto"><option value="mine">내 것</option><option value="all">전체</option></select>
+          </div>
+          <div>
+            <label>페이지당</label>
+            <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
+          </div>
         </div>
       </div>
 
-      <table class="table" id="tbl">
-        <thead><tr><th>ID</th><th>내용</th><th>상태</th><th>작성자</th><th>작성일</th><th>액션</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div id="todoList" class="todo-grid">
+        <!-- 투두 카드들이 여기에 동적으로 생성됩니다 -->
+      </div>
       <div class="pagination" id="pager"></div>
       <div id="empty" class="empty" style="display:none">투두가 없습니다.</div>
     </div>
   </main>
+
+  <!-- 투두 추가/수정 모달 -->
+  <div id="todoModal" class="modal" style="display:none">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">새 투두 추가</h3>
+        <button class="btn" id="closeModal">✕</button>
+      </div>
+      <form id="todoForm">
+        <div class="form-row">
+          <label>제목</label>
+          <input class="input" name="title" required placeholder="투두 제목을 입력하세요">
+        </div>
+        <div class="form-row">
+          <label>내용</label>
+          <textarea class="input" name="content" rows="3" placeholder="상세 내용을 입력하세요"></textarea>
+        </div>
+        <div class="form-row">
+          <label>시작일</label>
+          <input class="input" name="startDate" type="date">
+        </div>
+        <div class="form-row">
+          <label>종료일</label>
+          <input class="input" name="endDate" type="date">
+        </div>
+        <div class="form-row">
+          <label>우선순위</label>
+          <select class="input" name="priority">
+            <option value="low">낮음</option>
+            <option value="medium" selected>보통</option>
+            <option value="high">높음</option>
+            <option value="urgent">긴급</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" id="cancelModal">취소</button>
+          <button type="submit" class="btn primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .todo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .todo-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border: 1px solid #e7eefb;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    
+    .todo-card:hover {
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      transform: translateY(-2px);
+    }
+    
+    .todo-card.done {
+      opacity: 0.7;
+      background: #f8f9fa;
+    }
+    
+    .todo-card.done .todo-title {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+    
+    .todo-card.overdue {
+      border-left: 4px solid #ef4444;
+    }
+    
+    .todo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    
+    .todo-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: #1f2937;
+      margin: 0;
+      flex: 1;
+      margin-right: 10px;
+    }
+    
+    .todo-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-icon {
+      background: none;
+      border: none;
+      padding: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background-color 0.2s ease;
+    }
+    
+    .btn-icon:hover {
+      background: #f3f4f6;
+    }
+    
+    .btn-icon.danger:hover {
+      background: #fef2f2;
+      color: #ef4444;
+    }
+    
+    .todo-content {
+      color: #6b7280;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+    
+    .todo-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    
+    .todo-priority {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .todo-dates {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #6b7280;
+    }
+    
+    .todo-dates .overdue {
+      color: #ef4444;
+      font-weight: 600;
+    }
+    
+    .todo-author {
+      color: #9ca3af;
+      font-size: 0.8rem;
+    }
+    
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .modal-header h3 {
+      margin: 0;
+    }
+    
+    @media (max-width: 768px) {
+      .todo-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .todo-header {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .todo-actions {
+        align-self: flex-end;
+      }
+    }
+  </style>
+
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/storage.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script>
     $auth.requireLogin('index.html');
+    $auth.renderSidebar('#sidebar');
     $auth.renderTopbarUser('#topUser');
 
     const me = $auth.current();
-    const form = document.getElementById('f');
     const scope = document.getElementById('scope');
     const perSel = document.getElementById('perPage');
-    const tbody = document.querySelector('#tbl tbody');
+    const todoList = document.getElementById('todoList');
     const pager = document.getElementById('pager');
+    const modal = document.getElementById('todoModal');
+    const form = document.getElementById('todoForm');
+    const modalTitle = document.getElementById('modalTitle');
+    let editingId = null;
 
     if(!$auth.isAdmin()) scope.querySelector('option[value="all"]').disabled = true;
+
+    // 우선순위별 색상 및 아이콘
+    const priorityConfig = {
+      low: { color: '#6b7280', icon: '🟢', text: '낮음' },
+      medium: { color: '#3b82f6', icon: '🔵', text: '보통' },
+      high: { color: '#f59e0b', icon: '🟡', text: '높음' },
+      urgent: { color: '#ef4444', icon: '🔴', text: '긴급' }
+    };
 
     function draw(){
       const page = Number(new URL(location.href).searchParams.get('page')||1);
@@ -72,47 +277,125 @@
       let data = $store.allTodos().sort((a,b)=>b.createdAt-a.createdAt);
       if(scope.value==='mine') data = data.filter(t=>t.userId===me.id);
       const { slice, total } = $common.paginate(data, page, perPage);
+      
       document.getElementById('empty').style.display = total? 'none':'block';
-      tbody.innerHTML = slice.map(t=>{
+      
+      todoList.innerHTML = slice.map(t=>{
         const owner = $store.allUsers().find(u=>u.id===t.userId);
         const canEdit = $auth.isAdmin() || t.userId===me.id;
-        return `<tr>
-          <td>${t.id}</td>
-          <td>${t.text}</td>
-          <td>${t.done? '완료':'진행중'}</td>
-          <td>${owner? owner.username:'?'}</td>
-          <td>${$common.formatDate(t.createdAt)}</td>
-          <td>
-            ${canEdit? `<button class="btn" data-toggle="${t.id}">${t.done?'되돌리기':'완료'}</button>`:''}
-            ${canEdit? `<button class="btn danger" data-del="${t.id}">삭제</button>`:''}
-          </td>
-        </tr>`;
+        const priority = priorityConfig[t.priority] || priorityConfig.medium;
+        const isOverdue = t.endDate && new Date(t.endDate) < new Date() && !t.done;
+        
+        return `
+          <div class="todo-card ${t.done ? 'done' : ''} ${isOverdue ? 'overdue' : ''}" data-id="${t.id}">
+            <div class="todo-header">
+              <div class="todo-title">${t.title || t.text || '제목 없음'}</div>
+              <div class="todo-actions">
+                ${canEdit ? `<button class="btn-icon" data-toggle="${t.id}" title="${t.done?'되돌리기':'완료'}">${t.done?'↩️':'✅'}</button>`:''}
+                ${canEdit ? `<button class="btn-icon" data-edit="${t.id}" title="수정">✏️</button>`:''}
+                ${canEdit ? `<button class="btn-icon danger" data-del="${t.id}" title="삭제">🗑️</button>`:''}
+              </div>
+            </div>
+            ${t.content ? `<div class="todo-content">${t.content}</div>` : ''}
+            <div class="todo-meta">
+              <div class="todo-priority" style="color:${priority.color}">
+                ${priority.icon} ${priority.text}
+              </div>
+              <div class="todo-dates">
+                ${t.startDate ? `<span>시작: ${new Date(t.startDate).toLocaleDateString()}</span>` : ''}
+                ${t.endDate ? `<span class="${isOverdue ? 'overdue' : ''}">마감: ${new Date(t.endDate).toLocaleDateString()}</span>` : ''}
+              </div>
+              <div class="todo-author">작성자: ${owner? owner.username:'?'}</div>
+            </div>
+          </div>
+        `;
       }).join('');
 
       $common.renderPagination(pager, total, page, perPage, (p)=>{
         const url = new URL(location.href); url.searchParams.set('page', p); history.pushState({},'',url); draw();
       });
 
-      tbody.querySelectorAll('[data-toggle]').forEach(b=>{
-        b.addEventListener('click', ()=>{
-          const id = Number(b.dataset.toggle); const list = $store.allTodos();
-          const t = list.find(x=>x.id===id); t.done = !t.done; $store.saveTodos(list); draw();
+      // 이벤트 리스너 추가
+      todoList.querySelectorAll('[data-toggle]').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const id = Number(btn.dataset.toggle);
+          const list = $store.allTodos();
+          const t = list.find(x=>x.id===id);
+          if(t){ t.done = !t.done; $store.saveTodos(list); draw(); }
         });
       });
-      tbody.querySelectorAll('[data-del]').forEach(b=>{
-        b.addEventListener('click', ()=>{ if(confirm('삭제할까요?')){ $store.delTodo(Number(b.dataset.del)); draw(); } });
+
+      todoList.querySelectorAll('[data-edit]').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const id = Number(btn.dataset.edit);
+          editTodo(id);
+        });
+      });
+
+      todoList.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const id = Number(btn.dataset.del);
+          if(confirm('삭제하시겠습니까?')){ $store.delTodo(id); draw(); }
+        });
       });
     }
 
-    form.addEventListener('submit', e=>{
+    function editTodo(id) {
+      const todo = $store.allTodos().find(t => t.id === id);
+      if(!todo) return;
+      
+      editingId = id;
+      modalTitle.textContent = '투두 수정';
+      form.title.value = todo.title || '';
+      form.content.value = todo.content || '';
+      form.startDate.value = todo.startDate ? new Date(todo.startDate).toISOString().split('T')[0] : '';
+      form.endDate.value = todo.endDate ? new Date(todo.endDate).toISOString().split('T')[0] : '';
+      form.priority.value = todo.priority || 'medium';
+      modal.style.display = 'block';
+    }
+
+    // 모달 이벤트
+    document.getElementById('addTodoBtn').addEventListener('click', ()=>{
+      editingId = null;
+      modalTitle.textContent = '새 투두 추가';
+      form.reset();
+      modal.style.display = 'block';
+    });
+
+    document.getElementById('closeModal').addEventListener('click', ()=>{
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('cancelModal').addEventListener('click', ()=>{
+      modal.style.display = 'none';
+    });
+
+    form.addEventListener('submit', (e)=>{
       e.preventDefault();
-      const text = form.text.value.trim(); if(!text) return;
-      $store.upsertTodo({ text, userId:me.id, done:false }); form.reset();
-      const url = new URL(location.href); url.searchParams.set('page', 1); history.replaceState({},'',url);
+      const todo = {
+        id: editingId || undefined,
+        userId: me.id,
+        title: form.title.value.trim(),
+        content: form.content.value.trim(),
+        startDate: form.startDate.value ? new Date(form.startDate.value).getTime() : null,
+        endDate: form.endDate.value ? new Date(form.endDate.value).getTime() : null,
+        priority: form.priority.value,
+        done: editingId ? $store.allTodos().find(t => t.id === editingId)?.done || false : false
+      };
+      
+      if(!todo.title) return alert('제목을 입력하세요.');
+      
+      $store.upsertTodo(todo);
+      alert('저장되었습니다.');
+      modal.style.display = 'none';
       draw();
     });
 
-    [scope, perSel].forEach(el=> el.addEventListener('change', ()=>{ const url=new URL(location.href); url.searchParams.set('page',1); history.replaceState({},'',url); draw(); }));
+    scope.addEventListener('change', draw);
+    perSel.addEventListener('change', draw);
     draw();
   </script>
 </body>

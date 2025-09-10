@@ -7,20 +7,7 @@
   <link rel="stylesheet" href="../assets/css/style.css"/>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">게시판</div>
-    <ul>
-      <li><a href="../index.html">🏠 <span>메인</span></a></li>
-      <li class="group">사용자관리</li>
-      <li><a href="list.html">👥 <span>사용자 목록</span></a></li>
-      <li><a href="form.html">➕ <span>사용자 등록</span></a></li>
-      <li class="group">게시판</li>
-      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
-      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
-      <li class="group">Todo</li>
-      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
-    </ul>
-  </nav>
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main">
     <header class="topbar">
       <div>👥 사용자 목록</div>
@@ -46,6 +33,7 @@
   <script src="../assets/js/auth.js"></script>
   <script>
     $auth.requireAdmin();
+    $auth.renderSidebar('#sidebar');
     $auth.renderTopbarUser('#topUser');
 
     const tbody = document.querySelector('#tbl tbody');
@@ -67,7 +55,6 @@
           <td>${$common.formatDate(u.createdAt)}</td>
           <td>
             <a class="btn" href="form.html?id=${u.id}">수정</a>
-            ${u.username!=='admin' && u.approved===false ? `<button class="btn" data-approve="${u.id}">승인</button>` : ''}
             ${u.username==='admin' ? '' : `<button class="btn danger" data-del="${u.id}">삭제</button>`}
           </td>
         </tr>`).join('');
@@ -77,13 +64,8 @@
         draw();
       });
 
-      tbody.querySelectorAll('[data-approve]').forEach(btn=>{
-        btn.addEventListener('click', ()=>{
-          const id = Number(btn.dataset.approve);
-          const list = $store.allUsers();
-          const u = list.find(x=>x.id===id); if(u){ u.approved = true; $store.saveUsers(list); draw(); }
-        });
-      });
+
+
 
       tbody.querySelectorAll('[data-del]').forEach(btn=>{
         btn.addEventListener('click', ()=>{

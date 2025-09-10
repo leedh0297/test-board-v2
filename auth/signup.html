@@ -7,18 +7,7 @@
   <link rel="stylesheet" href="../assets/css/style.css"/>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">게시판</div>
-    <ul>
-      <li><a href="../index.html">🏠 <span>메인</span></a></li>
-      <li class="group">계정</li>
-      <li><a href="signup.html">🆕 <span>사용자 등록</span></a></li>
-      <li class="group">게시판</li>
-      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
-      <li class="group">Todo</li>
-      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
-    </ul>
-  </nav>
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main">
     <header class="topbar">
       <div>🆕 사용자 등록</div>
@@ -42,6 +31,7 @@
   <script src="../assets/js/storage.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script>
+    $auth.renderSidebar('#sidebar');
     $auth.renderTopbarUser('#topUser');
 
     const form = document.getElementById('f');

@@ -7,20 +7,7 @@
   <link rel="stylesheet" href="../assets/css/style.css"/>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">게시판</div>
-    <ul>
-      <li><a href="../index.html">🏠 <span>메인</span></a></li>
-      <li class="group">사용자관리</li>
-      <li><a href="../users/list.html">👥 <span>사용자 목록</span></a></li>
-      <li><a href="../users/form.html">➕ <span>사용자 등록</span></a></li>
-      <li class="group">게시판</li>
-      <li><a href="list.html">🗂 <span>게시판 목록</span></a></li>
-      <li><a href="form.html">✏️ <span>게시글 등록</span></a></li>
-      <li class="group">Todo</li>
-      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
-    </ul>
-  </nav>
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main">
     <header class="topbar">
       <div>🗂 게시판 목록</div>
@@ -28,8 +15,9 @@
     </header>
     <div class="container">
       <div class="form-actions" style="justify-content:space-between; margin-bottom:10px">
-        <div class="grid" style="grid-template-columns:220px auto; align-items:center; gap:10px">
+        <div class="grid" style="grid-template-columns:220px auto auto; align-items:center; gap:10px">
           <input id="q" class="input" placeholder="제목 검색"/>
+          <button id="searchBtn" class="btn primary" style="width:auto">검색</button>
           <div style="justify-self:end">
             <label>페이지당</label>
             <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
@@ -38,7 +26,7 @@
         <a class="btn primary" href="form.html">✏️ 새 글</a>
       </div>
       <table class="table" id="tbl">
-        <thead><tr><th>ID</th><th>제목</th><th>작성자</th><th>작성일</th><th>액션</th></tr></thead>
+        <thead><tr><th>ID</th><th>제목</th><th>게시판</th><th>작성자</th><th>작성일</th><th>액션</th></tr></thead>
         <tbody></tbody>
       </table>
       <div class="pagination" id="pager"></div>
@@ -49,7 +37,11 @@
   <script src="../assets/js/storage.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script>
-    $auth.renderTopbarUser('#topUser');
+    // 스크립트 로드 완료 후 사이드바 렌더링
+    document.addEventListener('DOMContentLoaded', () => {
+      $auth.renderSidebar('#sidebar');
+      $auth.renderTopbarUser('#topUser');
+    });
     const me = $auth.current();
 
     const tbody = document.querySelector('#tbl tbody');
@@ -61,17 +53,40 @@
       const page = Number(new URL(location.href).searchParams.get('page')||1);
       const perPage = Number(perSel.value||10);
       const query = q.value.trim().toLowerCase();
+      const categorySlug = new URL(location.href).searchParams.get('category');
+      
       let data = $store.allPosts().sort((a,b)=>b.createdAt-a.createdAt);
+      
+      // 카테고리별 필터링
+      if(categorySlug) {
+        const categories = $store.allBoardCategories();
+        const category = categories.find(c => c.slug === categorySlug);
+        if(category) {
+          if(category.slug === 'all') {
+            // 전체 게시판은 모든 글 표시
+          } else {
+            // 특정 카테고리만 표시
+            data = data.filter(p => p.categoryId === category.id);
+          }
+        }
+      }
+      
+      // 검색어 필터링
       if(query) data = data.filter(p=>p.title.toLowerCase().includes(query));
+      
       const { slice, total } = $common.paginate(data, page, perPage);
 
       document.getElementById('empty').style.display = total? 'none':'block';
+      const categories = $store.allBoardCategories();
       tbody.innerHTML = slice.map(p=>{
         const canEdit = me && (me.role==='admin' || me.username===p.author);
         const canDelete = me && me.role==='admin';
+        const category = categories.find(c => c.id === p.categoryId);
+        const categoryName = category ? category.name : '알 수 없음';
         return `<tr>
           <td>${p.id}</td>
           <td><a href="view.html?id=${p.id}">${p.title}</a></td>
+          <td><span class="badge">${categoryName}</span></td>
           <td>${p.author}</td>
           <td>${$common.formatDate(p.createdAt)}</td>
           <td>
@@ -93,7 +108,25 @@
     }
 
     perSel.addEventListener('change', draw);
-    q.addEventListener('input', ()=>{ const url = new URL(location.href); url.searchParams.set('page',1); history.replaceState({},'',url); draw();});
+    
+    // 검색 기능
+    function performSearch() {
+      const url = new URL(location.href);
+      url.searchParams.set('page', 1);
+      history.replaceState({}, '', url);
+      draw();
+    }
+    
+    // 검색 버튼 클릭 이벤트
+    document.getElementById('searchBtn').addEventListener('click', performSearch);
+    
+    // Enter 키로 검색
+    q.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        performSearch();
+      }
+    });
+    
     draw();
   </script>
 </body>

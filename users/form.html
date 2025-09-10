@@ -7,20 +7,7 @@
   <link rel="stylesheet" href="../assets/css/style.css"/>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">게시판</div>
-    <ul>
-      <li><a href="../index.html">🏠 <span>메인</span></a></li>
-      <li class="group">사용자관리</li>
-      <li><a href="list.html">👥 <span>사용자 목록</span></a></li>
-      <li><a href="form.html">➕ <span>사용자 등록</span></a></li>
-      <li class="group">게시판</li>
-      <li><a href="../board/list.html">🗂 <span>게시판 목록</span></a></li>
-      <li><a href="../board/form.html">✏️ <span>게시글 등록</span></a></li>
-      <li class="group">Todo</li>
-      <li><a href="../todos/list.html">✅ <span>투두</span></a></li>
-    </ul>
-  </nav>
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main">
     <header class="topbar">
       <div>➕ 사용자 등록/수정</div>
@@ -31,12 +18,7 @@
         <div class="form-row"><label>아이디(Username)</label><input class="input" name="username" required></div>
         <div class="form-row"><label>이메일</label><input class="input" name="email" type="email" required></div>
         <div class="form-row"><label>비밀번호</label><input class="input" name="password" type="password" required></div>
-        <div class="form-row"><label>권한</label>
-          <select class="input" name="role">
-            <option value="user">user</option>
-            <option value="admin">admin</option>
-          </select>
-        </div>
+        <div class="form-row"><label><input type="checkbox" name="isAdmin"> 어드민</label></div>
         <div class="form-row"><label><input type="checkbox" name="approved" checked> 승인됨</label></div>
         <div class="form-actions">
           <a class="btn" href="list.html">목록</a>
@@ -50,6 +32,7 @@
   <script src="../assets/js/auth.js"></script>
   <script>
     // custom gate below
+    $auth.renderSidebar('#sidebar');
     $auth.renderTopbarUser('#topUser');
 
     // 접근 제어: 미로그인 사용자는 사용자 등록(회원가입) 페이지로 보냄
@@ -65,7 +48,7 @@
       form.username.value = u.username;
       form.email.value = u.email;
       form.password.value = u.password;
-      form.role.value = u.role;
+      form.isAdmin.checked = (u.role === 'admin');
       form.approved.checked = (u.approved !== false);
     }
 
@@ -76,7 +59,7 @@
         username: form.username.value.trim(),
         email: form.email.value.trim(),
         password: form.password.value,
-        role: form.role.value,
+        role: form.isAdmin.checked ? 'admin' : 'user',
         approved: !!form.approved.checked
       };
       if(!u.username) return alert('아이디를 입력하세요.');

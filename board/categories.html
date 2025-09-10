@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>테스트 게시판 · 게시판 관리</title>
+  <link rel="stylesheet" href="../assets/css/style.css"/>
+</head>
+<body>
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main">
+    <header class="topbar">
+      <div>⚙️ 게시판 관리</div>
+      <div class="right" id="topUser"></div>
+    </header>
+    <div class="container">
+      <div class="form-actions" style="justify-content:space-between; margin-bottom:10px">
+        <button class="btn primary" id="addCategory">➕ 게시판 추가</button>
+        <div><label>페이지당</label>
+          <select id="perPage" class="input" style="width:auto"><option>5</option><option selected>10</option><option>20</option></select>
+        </div>
+      </div>
+      <table class="table" id="tbl">
+        <thead><tr><th>순서</th><th>이름</th><th>슬러그</th><th>타입</th><th>생성일</th><th>액션</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="pagination" id="pager"></div>
+      <p class="muted">* 전체 게시판과 공지사항은 시스템 게시판으로 삭제할 수 없습니다.</p>
+    </div>
+  </main>
+
+  <!-- 게시판 추가/수정 모달 -->
+  <div id="categoryModal" class="modal" style="display:none">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">게시판 추가</h3>
+        <button class="btn" id="closeModal">✕</button>
+      </div>
+      <form id="categoryForm">
+        <div class="form-row">
+          <label>게시판 이름</label>
+          <input class="input" name="name" required placeholder="게시판 이름을 입력하세요">
+        </div>
+        <div class="form-row">
+          <label>슬러그 (URL용)</label>
+          <input class="input" name="slug" required placeholder="예: free-board">
+        </div>
+        <div class="form-row">
+          <label>순서</label>
+          <select class="input" name="order" required>
+            <option value="">순서를 선택하세요</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" id="cancelModal">취소</button>
+          <button type="submit" class="btn primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    $auth.requireAdmin();
+    $auth.renderSidebar('#sidebar');
+    $auth.renderTopbarUser('#topUser');
+
+    const tbody = document.querySelector('#tbl tbody');
+    const pager = document.getElementById('pager');
+    const perSel = document.getElementById('perPage');
+    const modal = document.getElementById('categoryModal');
+    const form = document.getElementById('categoryForm');
+    const modalTitle = document.getElementById('modalTitle');
+    let editingId = null;
+
+    // 사용 가능한 순서 옵션 생성
+    function updateOrderOptions() {
+      const orderSelect = form.order;
+      const categories = $store.allBoardCategories();
+      const usedOrders = categories.map(c => c.order).filter(order => order !== (editingId ? categories.find(c => c.id === editingId)?.order : null));
+      
+      orderSelect.innerHTML = '<option value="">순서를 선택하세요</option>';
+      
+      // 3부터 20까지의 순서 중 사용되지 않은 것들만 추가
+      for(let i = 3; i <= 20; i++) {
+        if(!usedOrders.includes(i)) {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = `${i}번째`;
+          orderSelect.appendChild(option);
+        }
+      }
+    }
+
+    function draw(){
+      const page = Number(new URL(location.href).searchParams.get('page')||1);
+      const perPage = Number(perSel.value||10);
+      const data = $store.allBoardCategories();
+      const { slice, total } = $common.paginate(data, page, perPage);
+      
+      tbody.innerHTML = slice.map(cat=>`
+        <tr>
+          <td>${cat.order}</td>
+          <td>${cat.name}</td>
+          <td>${cat.slug}</td>
+          <td>
+            ${cat.isSystem ? '<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a">시스템</span>' : 
+              '<span class="badge" style="background:#ecfdf5;color:#065f46;border:1px solid #bbf7d0">사용자</span>'}
+          </td>
+          <td>${$common.formatDate(cat.createdAt)}</td>
+          <td>
+            ${!cat.isSystem ? `<button class="btn" data-edit="${cat.id}">수정</button>` : ''}
+            ${!cat.isSystem ? `<button class="btn danger" data-del="${cat.id}">삭제</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      $common.renderPagination(pager, total, page, perPage, (p)=>{
+        const url = new URL(location.href); url.searchParams.set('page', p); history.pushState({},'',url); draw();
+      });
+
+      tbody.querySelectorAll('[data-edit]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = Number(btn.dataset.edit);
+          const cat = $store.getBoardCategory(id);
+          if(cat){
+            editingId = id;
+            modalTitle.textContent = '게시판 수정';
+            form.name.value = cat.name;
+            form.slug.value = cat.slug;
+            updateOrderOptions();
+            form.order.value = cat.order;
+            modal.style.display = 'block';
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = Number(btn.dataset.del);
+          const cat = $store.getBoardCategory(id);
+          if(cat && confirm(`"${cat.name}" 게시판을 삭제하시겠습니까?`)){
+            $store.delBoardCategory(id);
+            alert('게시판이 삭제되었습니다.');
+            draw();
+          }
+        });
+      });
+    }
+
+    // 모달 관련 이벤트
+    document.getElementById('addCategory').addEventListener('click', ()=>{
+      editingId = null;
+      modalTitle.textContent = '게시판 추가';
+      form.reset();
+      updateOrderOptions();
+      modal.style.display = 'block';
+    });
+
+    document.getElementById('closeModal').addEventListener('click', ()=>{
+      modal.style.display = 'none';
+    });
+
+    document.getElementById('cancelModal').addEventListener('click', ()=>{
+      modal.style.display = 'none';
+    });
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const cat = {
+        id: editingId || undefined,
+        name: form.name.value.trim(),
+        slug: form.slug.value.trim(),
+        order: Number(form.order.value),
+        isSystem: false
+      };
+      
+      if(!cat.name || !cat.slug) return alert('모든 필드를 입력하세요.');
+      
+      // 순서 제한 (1,2는 시스템 게시판용)
+      if(cat.order < 3) return alert('순서는 3 이상이어야 합니다. (1,2는 시스템 게시판용입니다)');
+      
+      // 슬러그 중복 확인
+      const existing = $store.allBoardCategories().find(c => c.slug === cat.slug && c.id !== editingId);
+      if(existing) return alert('이미 사용 중인 슬러그입니다.');
+      
+      // 순서 중복 확인
+      const orderConflict = $store.allBoardCategories().find(c => c.order === cat.order && c.id !== editingId);
+      if(orderConflict) {
+        return alert(`순서 ${cat.order}는 이미 사용 중입니다. 다른 순서를 선택하세요.`);
+      }
+      
+      $store.upsertBoardCategory(cat);
+      alert('저장되었습니다.');
+      modal.style.display = 'none';
+      draw();
+    });
+
+    perSel.addEventListener('change', draw);
+    draw();
+  </script>
+
+  <style>
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h3 {
+      margin: 0;
+    }
+  </style>
+</body>
+</html>
